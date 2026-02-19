@@ -1,0 +1,6 @@
+flask
+pymongo
+google-generativeai
+python-dotenv
+pillow
+werkzeug

@@ -1,0 +1,262 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h2>Financial Analysis Report</h2>
+        <div>
+            <button onclick="window.print()" class="btn">Download PDF</button>
+            <a href="{{ url_for('upload') }}" class="btn"
+                style="background-color: transparent; border: 1px solid var(--accent-color); margin-left: 1rem;">Analyze
+                Another</a>
+        </div>
+    </div>
+
+    <!-- Error Message -->
+    {% if error %}
+    <div class="card" style="border-color: #ff4d4d;">
+        <h3 style="color: #ff4d4d;">Error</h3>
+        <p>{{ error }}</p>
+    </div>
+    {% endif %}
+
+    <!-- Report Content -->
+    <div id="reportContent" style="display: none;">
+        <!-- Executive Summary -->
+        <div class="card" style="margin-bottom: 2rem; border-left: 5px solid var(--accent-color);">
+            <h3>Executive Summary</h3>
+            <p id="summaryText">Loading...</p>
+        </div>
+
+        <!-- Key Metrics Grid -->
+        <div class="card-grid" id="metricsGrid">
+            <!-- Populated by JS -->
+        </div>
+
+        <!-- Charts Section -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem;">
+            <div class="card">
+                <h3>Revenue vs Expenses</h3>
+                <canvas id="revenueChart"></canvas>
+            </div>
+            <div class="card">
+                <h3>Profit Margins</h3>
+                <canvas id="profitChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Detailed Sections -->
+        <div class="card-grid">
+            <div class="card">
+                <h3>Risk Indicators</h3>
+                <ul id="risksList" style="padding-left: 1.5rem; color: #ff9999;"></ul>
+            </div>
+            <div class="card">
+                <h3>Growth Opportunities</h3>
+                <ul id="growthList" style="padding-left: 1.5rem; color: #99ff99;"></ul>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top: 2rem;">
+            <h3>Full Analysis</h3>
+            <pre id="rawContent" style="white-space: pre-wrap; color: #a0a0a0; font-family: monospace;"></pre>
+        </div>
+    </div>
+
+    <div id="loadingMessage" style="text-align: center; padding: 4rem;">
+        <div class="spinner"></div>
+        <p>Rendering report...</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Data Injection -->
+<script id="analysis-data" type="application/json">
+        {% if report %}
+            {{ report.extracted_data | tojson }}
+        {% else %}
+            null
+        {% endif %}
+    </script>
+<script id="is-temp-flag" type="application/json">
+        {{ 'true' if is_temp else 'false' }}
+    </script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const isTemp = JSON.parse(document.getElementById('is-temp-flag').textContent);
+        let data = null;
+
+        if (isTemp) {
+            // Load from sessionStorage
+            const storedData = sessionStorage.getItem('analysisResult');
+            if (storedData) {
+                data = JSON.parse(storedData);
+            }
+        } else {
+            // Load from server-injected JSON
+            const injectedData = document.getElementById('analysis-data').textContent;
+            if (injectedData && injectedData.trim() !== 'null') {
+                data = JSON.parse(injectedData);
+            }
+        }
+
+        if (data) {
+            renderReport(data);
+        } else if (!document.querySelector('.card[style*="border-color: #ff4d4d"]')) {
+            // If no error card is shown and no data found
+            document.getElementById('loadingMessage').innerHTML = "<p>No report data found.</p>";
+        }
+    });
+
+    function renderReport(data) {
+        document.getElementById('loadingMessage').style.display = 'none';
+        document.getElementById('reportContent').style.display = 'block';
+
+        // 1. Executive Summary
+        const summary = data['Executive Summary'] || data['executive_summary'] || "No summary available.";
+        // Use innerHTML to render formatted markdown
+        document.getElementById('summaryText').innerHTML = formatMarkdown(typeof summary === 'string' ? summary : JSON.stringify(summary, null, 2));
+
+        // 3. Risks & Growth
+        const risks = data['Risk Indicators'] || data['risk_indicators'] || [];
+        const growth = data['Key Observations'] || data['key_observations'] || [];
+
+        populateList('risksList', risks);
+        populateList('growthList', growth);
+
+        // 4. Raw Content specific sections logic
+        let rawHtml = '';
+        for (const [key, value] of Object.entries(data)) {
+            // Exclude already shown sections
+            const excludedKeys = ['Executive Summary', 'executive_summary', 'Risk Indicators', 'risk_indicators', 'Key Observations', 'key_observations', 'raw_analysis', 'report_id', 'success'];
+
+            if (!excludedKeys.includes(key) && key !== 'data') {
+                // Format the key (e.g. revenue_analysis -> Revenue Analysis)
+                const displayKey = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+
+                let content = '';
+                if (typeof value === 'object') {
+                    content = formatMarkdown(JSON.stringify(value, null, 2));
+                } else {
+                    content = formatMarkdown(String(value));
+                }
+
+                rawHtml += `<div style="margin-bottom: 2rem;">
+                    <h3 style="color: var(--accent-color); border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 0.5rem; margin-bottom: 1rem;">${displayKey}</h3>
+                    <div style="color: #e0e1dd; line-height: 1.6;">${content}</div>
+                </div>`;
+            }
+        }
+        document.getElementById('rawContent').innerHTML = rawHtml;
+
+        renderCharts(data);
+    }
+
+    function formatMarkdown(text) {
+        if (!text) return '';
+
+        // 1. Remove outer quotes if it looks like a JSON string dump
+        if (typeof text === 'string' && text.startsWith('"') && text.endsWith('"')) {
+            try { text = JSON.parse(text); } catch (e) { }
+        }
+        if (typeof text !== 'string') return String(text);
+
+        return text
+            // Headers: ### Header -> <h4>Header</h4>
+            .replace(/^### (.*$)/gim, '<h4 style="color: #fff; margin-top: 1rem; margin-bottom: 0.5rem;">$1</h4>')
+            .replace(/^## (.*$)/gim, '<h3 style="color: #fff; margin-top: 1.2rem; margin-bottom: 0.5rem;">$1</h3>')
+            // Bold: **text** -> <b>text</b>
+            .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')
+            // Italic: *text* -> <i>text</i>
+            .replace(/\*(.*?)\*/g, '<i>$1</i>')
+            // Lists: * Item -> <li>Item</li> (handling multiline lists requires care, this is simple regex)
+            .replace(/^\s*[\*•-]\s+(.*)/gm, '<li style="margin-bottom: 0.5rem; margin-left: 1rem;">$1</li>')
+            // Newlines to <br> 
+            .replace(/\n/g, '<br>');
+    }
+
+    function populateList(elementId, items) {
+        const list = document.getElementById(elementId);
+        list.innerHTML = ''; // Clear existing
+
+        let itemsArray = [];
+        if (Array.isArray(items)) {
+            itemsArray = items;
+        } else if (typeof items === 'string') {
+            // Split by newlines if it's a string, or treat as one block
+            // formatting might have already handled it, but let's try to split if it looks like a list
+            if (items.includes('\n')) {
+                itemsArray = items.split('\n').filter(line => line.trim().length > 0);
+            } else {
+                itemsArray = [items];
+            }
+        } else {
+            itemsArray = [JSON.stringify(items)];
+        }
+
+        itemsArray.forEach(item => {
+            // Clean up list items that might still have markdown bullets if we split them manually
+            let cleanItem = item.replace(/^\s*[\*•-]\s*/, '');
+            // Format the item content (bolding etc)
+            cleanItem = formatMarkdown(cleanItem).replace(/<br>/g, '');
+
+            const li = document.createElement('li');
+            li.innerHTML = cleanItem;
+            li.style.marginBottom = '0.5rem';
+            list.appendChild(li);
+        });
+    }
+
+    function renderCharts(data) {
+        // Placeholder implementation for charts
+        // Real implementation would parse numbers from 'Revenue Analysis' etc.
+
+        const ctxRev = document.getElementById('revenueChart').getContext('2d');
+        new Chart(ctxRev, {
+            type: 'bar',
+            data: {
+                labels: ['Revenue', 'Expenses', 'Net Profit'],
+                datasets: [{
+                    label: 'Financials (Estimated)',
+                    data: [100, 70, 30], // Mock data
+                    backgroundColor: [
+                        'rgba(54, 162, 235, 0.6)',
+                        'rgba(255, 99, 132, 0.6)',
+                        'rgba(75, 192, 192, 0.6)'
+                    ],
+                    borderColor: [
+                        'rgba(54, 162, 235, 1)',
+                        'rgba(255, 99, 132, 1)',
+                        'rgba(75, 192, 192, 1)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                scales: {
+                    y: { beginAtZero: true }
+                }
+            }
+        });
+
+        const ctxPro = document.getElementById('profitChart').getContext('2d');
+        new Chart(ctxPro, {
+            type: 'doughnut',
+            data: {
+                labels: ['Gross Margin', 'Operating Margin', 'Net Margin'],
+                datasets: [{
+                    label: 'Margins',
+                    data: [40, 25, 15], // Mock data
+                    backgroundColor: [
+                        '#4cc9f0',
+                        '#4361ee',
+                        '#3a0ca3'
+                    ]
+                }]
+            }
+        });
+    }
+</script>
+{% endblock %}

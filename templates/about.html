@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container" style="padding-top: 4rem;">
+    <div class="hero-text" style="text-align: center; margin-bottom: 4rem;">
+        <h1>About the Project</h1>
+        <p style="color: #a0a0a0; max-width: 800px; margin: 0 auto;">
+            "Financial Report Analysis using Vision-Enabled LLM" is a cutting-edge application designed to simplify
+            financial data extraction and analysis.
+        </p>
+    </div>
+
+    <div class="card-grid">
+        <div class="card">
+            <h3>Problem Statement</h3>
+            <p>Manual analysis of financial reports is time-consuming and prone to error. Traditional OCR fails to
+                capture context from complex tables and charts.</p>
+        </div>
+        <div class="card">
+            <h3>Our Solution</h3>
+            <p>We utilize Multimodal Large Language Models (LLMs) that can "see" and "reason." This allows for accurate
+                extraction of data and generation of human-like financial insights.</p>
+        </div>
+    </div>
+
+    <div class="card" style="margin-top: 4rem;">
+        <h3 style="text-align: center; margin-bottom: 2rem;">System Architecture</h3>
+        <div style="display: flex; justify-content: center;">
+            <svg width="600" height="200" viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg">
+                <!-- User -->
+                <rect x="10" y="80" width="100" height="40" rx="5" fill="#1b263b" stroke="#415a77" />
+                <text x="60" y="105" text-anchor="middle" fill="#fff" font-size="12">User Upload</text>
+
+                <!-- Arrow -->
+                <path d="M 110 100 L 160 100" stroke="#fff" stroke-width="2" marker-end="url(#arrow)" />
+
+                <!-- Flask Backend -->
+                <rect x="160" y="60" width="120" height="80" rx="5" fill="#161b22" stroke="#4cc9f0" />
+                <text x="220" y="95" text-anchor="middle" fill="#fff" font-size="12">Flask Backend</text>
+                <text x="220" y="115" text-anchor="middle" fill="#aaa" font-size="10">(Processing)</text>
+
+                <!-- Arrow -->
+                <path d="M 280 100 L 330 100" stroke="#fff" stroke-width="2" marker-end="url(#arrow)" />
+
+                <!-- Gemini API -->
+                <rect x="330" y="60" width="120" height="80" rx="5" fill="#2a1b3b" stroke="#9d4edd" />
+                <text x="390" y="95" text-anchor="middle" fill="#fff" font-size="12">Gemini Vision API</text>
+                <text x="390" y="115" text-anchor="middle" fill="#aaa" font-size="10">(Analysis)</text>
+
+                <!-- Arrow -->
+                <path d="M 450 100 L 500 100" stroke="#fff" stroke-width="2" marker-end="url(#arrow)" />
+
+                <!-- MongoDB -->
+                <path d="M 500 70 L 500 130 C 500 140, 560 140, 560 130 L 560 70 C 560 60, 500 60, 500 70"
+                    fill="#0b3b24" stroke="#4ade80" />
+                <text x="530" y="105" text-anchor="middle" fill="#fff" font-size="12">MongoDB</text>
+
+                <defs>
+                    <marker id="arrow" markerWidth="10" markerHeight="10" refX="0" refY="3" orient="auto"
+                        markerUnits="strokeWidth">
+                        <path d="M0,0 L0,6 L9,3 z" fill="#fff" />
+                    </marker>
+                </defs>
+            </svg>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container" style="padding-top: 4rem;">
+    <div style="text-align: center; margin-bottom: 2rem;">
+        <h2>Upload Financial Report</h2>
+        <p style="color: #a0a0a0; max-width: 600px; margin: 0 auto;">Supported formats: JPG, PNG, PDF. Ensure the file
+            is
+            clear and legible for best results.</p>
+    </div>
+
+    <form id="uploadForm" action="{{ url_for('analyze') }}" method="post" enctype="multipart/form-data">
+        <div class="upload-area" id="dropZone">
+            <svg class="upload-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path
+                    d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z" />
+            </svg>
+            <h3>Drag & Drop or Click to Upload</h3>
+            <input type="file" name="file" id="fileInput" accept="image/png, image/jpeg, application/pdf"
+                style="display: none;" required>
+            <p id="fileName" style="margin-top: 1rem; color: var(--accent-color); font-weight: bold;"></p>
+        </div>
+        <div style="text-align: center; margin-top: 2rem;">
+            <button type="submit" class="btn btn-primary" id="analyzeBtn" disabled>Analyze Report</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% endblock %}
